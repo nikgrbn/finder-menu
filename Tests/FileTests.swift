@@ -29,6 +29,19 @@ func testUnusedFilename() throws {
     checkEqual(unusedFilename("link.txt", in: dir), "link 2.txt")
 }
 
+// Send by Email attaches only existing files and packages, never folders or relative paths.
+func testAttachableFiles() throws {
+    let root = try makeTempFolder()
+    let file = root + "/invoice.pdf"
+    let app = root + "/Some.app"
+    FileManager.default.createFile(atPath: file, contents: nil)
+    try FileManager.default.createDirectory(atPath: app + "/Contents", withIntermediateDirectories: true)
+
+    checkEqual(attachableFiles([file, app]).map(\.path), [file, app])
+    checkEqual(attachableFiles([root + "/./invoice.pdf"]).map(\.path), [file])
+    checkEqual(attachableFiles([root, root + "/missing.pdf", "invoice.pdf", ""]).map(\.path), [])
+}
+
 // Links name a path; the helper only acts on the folder it resolves to.
 func testFolderForLink() throws {
     let root = try makeTempFolder()

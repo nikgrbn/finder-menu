@@ -20,6 +20,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { continue }
             // Manage Templates… doesn't act on a folder.
             if c.host == "settings" { showSettings(); continue }
+            // Send by Email acts on the selected files themselves, not on a folder.
+            if c.host == "email" {
+                sendByEmail(attachableFiles(c.queryItems?.filter { $0.name == "path" }.compactMap(\.value) ?? []))
+                return
+            }
             guard let path = c.queryItems?.first(where: { $0.name == "path" })?.value,
                   let dir = folder(for: path) else { continue }
             switch c.host {
@@ -186,6 +191,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         finish()
+    }
+
+    // Opens the files with the default mail app (Outlook, Mail, …), which starts a new message with them
+    // attached, like dropping them on its Dock icon. Mail if no default is set, or if the default is a
+    // browser (for webmail), which would just open the files in tabs.
+    private func sendByEmail(_ files: [URL]) {
+        let ws = NSWorkspace.shared
+        let browsers = Set(ws.urlsForApplications(toOpen: URL(string: "https:")!).map(\.standardizedFileURL))
+        let defaultMailApp = ws.urlForApplication(toOpen: URL(string: "mailto:")!)
+            .flatMap { browsers.contains($0.standardizedFileURL) ? nil : $0 }
+        guard !files.isEmpty,
+              let mailApp = defaultMailApp ?? ws.urlForApplication(withBundleIdentifier: "com.apple.mail")
+        else { finish(); return }
+        ws.open(files, withApplicationAt: mailApp, configuration: NSWorkspace.OpenConfiguration()) { _, _ in
+            DispatchQueue.main.async { self.finish() }
+        }
     }
 
     // No app ID means "Other App…": let the user pick any app.

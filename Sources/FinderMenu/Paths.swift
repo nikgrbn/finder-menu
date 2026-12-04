@@ -14,6 +14,18 @@ func folder(for path: String) -> String? {
     return isPackage(dir) ? nil : dir
 }
 
+// The files Send by Email may attach: existing absolute paths to files or packages, not folders.
+func attachableFiles(_ paths: [String]) -> [URL] {
+    paths.compactMap { path in
+        guard path.hasPrefix("/") else { return nil }
+        let path = (path as NSString).standardizingPath
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir),
+              !isDir.boolValue || isPackage(path) else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+}
+
 // Checks the real location, so a symlink to an .app counts as a package too.
 func isPackage(_ path: String) -> Bool {
     NSWorkspace.shared.isFilePackage(atPath: (path as NSString).resolvingSymlinksInPath)

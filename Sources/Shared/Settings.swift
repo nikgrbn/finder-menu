@@ -12,6 +12,7 @@ let menuItems: [(id: String, title: String, symbol: String)] = [
     ("new-file", "New File…", "doc.badge.plus"),
     ("terminal", "Open Terminal Here", "terminal"),
     ("open-with", "Open Folder With", "arrow.up.forward.app"),
+    ("email", "Send by Email", "envelope"),
     ("copy-path", "Copy Path", "doc.on.doc"),
     ("copy-name", "Copy Name", "character.cursor.ibeam"),
     ("parent-folder", "Go to Parent Folder", "arrow.turn.left.up"),
@@ -19,7 +20,7 @@ let menuItems: [(id: String, title: String, symbol: String)] = [
 
 // Items that start hidden, to keep the menu short; settings turns them on. Only a choice that differs
 // from an item's default is saved.
-private let hiddenByDefault: Set<String> = ["copy-name"]
+private let hiddenByDefault: Set<String> = ["copy-name", "email"]
 
 func isHidden(_ item: String) -> Bool {
     settings.object(forKey: "Hide.\(item)") as? Bool ?? hiddenByDefault.contains(item)
