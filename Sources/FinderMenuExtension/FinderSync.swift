@@ -1,5 +1,6 @@
 import Cocoa
 import FinderSync
+import UniformTypeIdentifiers
 
 @objc(FinderMenuSync)
 class FinderMenuSync: FIFinderSync {
@@ -47,6 +48,10 @@ class FinderMenuSync: FIFinderSync {
                 }
             case "terminal": entry.action = #selector(openTerminal(_:))
             case "open-with": entry.submenu = Self.openWithMenu()
+            case "email":
+                // Only for selected files: a folder can't be attached to a message.
+                guard menuKind == .contextualMenuForItems, !selectedFiles.isEmpty else { continue }
+                entry.action = #selector(sendByEmail(_:))
             case "copy-path": entry.action = #selector(copyPath(_:))
             case "copy-name": entry.action = #selector(copyName(_:))
             case "parent-folder":
@@ -197,6 +202,22 @@ class FinderMenuSync: FIFinderSync {
         callHelper("terminal", target.path)
     }
 
+    // The selected items that can be attached: files and packages (.app, .rtfd…), not folders. Finder gives
+    // folders and packages a trailing slash, so packages are told apart by their extension. The sandboxed
+    // extension can't check the files, so the helper checks them again.
+    private var selectedFiles: [URL] {
+        selection.filter { url in
+            !url.hasDirectoryPath || UTType(filenameExtension: url.pathExtension)?.conforms(to: .package) == true
+        }
+    }
+
+    // The helper opens the files with the default mail app, which starts a new message with them attached.
+    @objc func sendByEmail(_ sender: AnyObject?) {
+        let files = selectedFiles.map(\.path)
+        guard !files.isEmpty else { return }
+        callHelper("email", paths: files)
+    }
+
     @objc func copyPath(_ sender: AnyObject?) {
         copyToPasteboard(\.path)
     }
@@ -218,11 +239,14 @@ class FinderMenuSync: FIFinderSync {
     }
 
     // The extension is sandboxed, so file creation and app launching happen in the helper app.
-    private func callHelper(_ action: String, _ path: String? = nil, app: String? = nil, template: String? = nil) {
+    private func callHelper(_ action: String, _ path: String? = nil, paths: [String] = [],
+                            app: String? = nil, template: String? = nil) {
         var c = URLComponents()
         c.scheme = "findermenu"
         c.host = action
-        let items = [("path", path), ("app", app), ("template", template)]
+        // Send by Email passes several paths, as repeated path items.
+        var items = ([path].compactMap { $0 } + paths).map { URLQueryItem(name: "path", value: $0) }
+        items += [("app", app), ("template", template)]
             .compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
         if !items.isEmpty { c.queryItems = items }
         if let url = c.url { NSWorkspace.shared.open(url) }

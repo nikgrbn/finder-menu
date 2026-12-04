@@ -37,6 +37,7 @@ let tests: [(name: String, run: () throws -> Void)] = [
     ("file names", testValidFilenames),
     ("unused file names", testUnusedFilename),
     ("folders from links", testFolderForLink),
+    ("email attachments", testAttachableFiles),
     ("AppleScript strings", testAppleScriptString),
     ("terminal launch", testTerminalLaunch),
     ("translations", testTranslations),
